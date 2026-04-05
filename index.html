@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CTI Operations</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════ */
+:root{
+  --blue:#2563EB;--blue-hover:#1D4ED8;--blue-light:#EFF6FF;--blue-mid:#BFDBFE;
+  --bg:#F8FAFC;--surface:#FFFFFF;--surface2:#F1F5F9;
+  --border:#E2E8F0;--border2:#CBD5E1;
+  --text:#0F172A;--text2:#475569;--text3:#94A3B8;
+  --green:#10B981;--green-light:#ECFDF5;
+  --amber:#F59E0B;--amber-light:#FFFBEB;
+  --red:#EF4444;--red-light:#FEF2F2;
+  --purple:#8B5CF6;--purple-light:#F5F3FF;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow:0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04);
+  --shadow-lg:0 20px 40px rgba(0,0,0,.10),0 8px 16px rgba(0,0,0,.06);
+  --r:12px;--r-sm:8px;--r-lg:16px;--tab-h:68px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;height:100%;overflow:hidden;-webkit-font-smoothing:antialiased;}
+
+/* ═══════════════════════════════════════════════
+SHELL
+═══════════════════════════════════════════════ */
+.shell{display:flex;flex-direction:column;height:100dvh;max-width:430px;margin:0 auto;background:var(–bg);overflow:hidden;position:relative;}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(–tab-h)+16px);}
+.page{display:none;}.page.active{display:block;animation:rise .2s ease;}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══════════════════════════════════════════════
+TOPBAR
+═══════════════════════════════════════════════ */
+.topbar{background:var(–surface);border-bottom:1px solid var(–border);padding:50px 16px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:50;}
+.topbar-brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{width:34px;height:34px;background:var(–blue);border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;letter-spacing:-.5px;}
+.brand-name{font-size:17px;font-weight:700;color:var(–text);letter-spacing:-.3px;}
+.brand-name span{color:var(–blue);}
+.live-badge{display:flex;align-items:center;gap:5px;background:var(–green-light);padding:3px 8px;border-radius:20px;margin-left:4px;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(–green);}
+.live-dot.on{animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.live-txt{font-size:10px;font-weight:600;color:var(–green);}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+.user-chip{display:flex;align-items:center;gap:6px;background:var(–surface2);border:1px solid var(–border);padding:5px 10px;border-radius:20px;cursor:pointer;font-size:12px;font-weight:600;color:var(–text2);}
+.user-chip .avatar{width:20px;height:20px;border-radius:50%;background:var(–blue);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.user-chip.admin-chip{background:var(–amber-light);border-color:var(–amber);color:#92400E;}
+.notif-btn{width:32px;height:32px;background:var(–surface2);border:1px solid var(–border);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;position:relative;}
+.n-dot{position:absolute;top:2px;right:2px;width:8px;height:8px;background:var(–red);border-radius:50%;border:2px solid white;display:none;}
+
+/* ═══════════════════════════════════════════════
+BOTTOM TABS
+═══════════════════════════════════════════════ */
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:var(–tab-h);background:var(–surface);border-top:1px solid var(–border);display:flex;align-items:flex-start;padding-top:6px;z-index:100;box-shadow:0 -1px 0 var(–border);}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;padding:4px 0;position:relative;outline:none;}
+.tab-ic{width:38px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;transition:background .12s;}
+.tab.on .tab-ic{background:var(–blue-light);}
+.tab-lb{font-size:10px;font-weight:600;color:var(–text3);letter-spacing:-.1px;}
+.tab.on .tab-lb{color:var(–blue);}
+.tab-badge{position:absolute;top:-1px;right:calc(50% - 24px);background:var(–red);color:#fff;font-size:8px;font-weight:700;padding:1px 4px;border-radius:8px;border:2px solid var(–surface);min-width:16px;text-align:center;display:none;}
+.tab-badge.show{display:block;}
+
+/* ═══════════════════════════════════════════════
+SECTION HEADERS
+═══════════════════════════════════════════════ */
+.pg-head{padding:20px 16px 8px;}
+.pg-title{font-size:24px;font-weight:800;color:var(–text);letter-spacing:-.5px;}
+.pg-sub{font-size:13px;color:var(–text3);margin-top:2px;}
+
+/* ═══════════════════════════════════════════════
+CARDS
+═══════════════════════════════════════════════ */
+.card{background:var(–surface);border-radius:var(–r-lg);border:1px solid var(–border);margin:10px 16px 0;overflow:hidden;box-shadow:var(–shadow-sm);}
+.card-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 12px;border-bottom:1px solid var(–border);}
+.card-title{font-size:12px;font-weight:700;color:var(–text2);text-transform:uppercase;letter-spacing:.6px;}
+.card-act{font-size:12px;color:var(–blue);font-weight:600;background:none;border:none;cursor:pointer;font-family:inherit;}
+.card-body{padding:14px 16px;}
+
+/* ═══════════════════════════════════════════════
+HERO BANNER
+═══════════════════════════════════════════════ */
+.hero{margin:12px 16px 0;border-radius:var(–r-lg);background:linear-gradient(135deg,#1E40AF 0%,#2563EB 50%,#3B82F6 100%);padding:20px;color:#fff;position:relative;overflow:hidden;}
+.hero::before{content:’’;position:absolute;top:-30px;right:-30px;width:140px;height:140px;background:rgba(255,255,255,.06);border-radius:50%;}
+.hero::after{content:’’;position:absolute;bottom:-40px;right:30px;width:100px;height:100px;background:rgba(255,255,255,.04);border-radius:50%;}
+.hero-greet{font-size:12px;font-weight:500;opacity:.75;margin-bottom:4px;}
+.hero-name{font-size:20px;font-weight:800;letter-spacing:-.3px;}
+.hero-date{font-size:12px;opacity:.6;margin-top:4px;}
+.hero-stats{display:flex;gap:16px;margin-top:16px;}
+.hero-stat{background:rgba(255,255,255,.12);border-radius:10px;padding:10px 14px;flex:1;backdrop-filter:blur(8px);}
+.hero-stat-val{font-size:22px;font-weight:800;}
+.hero-stat-lbl{font-size:10px;opacity:.75;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-top:1px;}
+
+/* ═══════════════════════════════════════════════
+STAT GRID
+═══════════════════════════════════════════════ */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px;margin-top:10px;}
+.stat{background:var(–surface);border:1px solid var(–border);border-radius:var(–r-lg);padding:14px;box-shadow:var(–shadow-sm);position:relative;overflow:hidden;}
+.stat::after{content:’’;position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px;}
+.stat.s-blue::after{background:var(–blue);}  .stat.s-green::after{background:var(–green);}
+.stat.s-amber::after{background:var(–amber);} .stat.s-red::after{background:var(–red);}
+.stat.s-purple::after{background:var(–purple);}
+.stat-ic{font-size:18px;margin-bottom:6px;}
+.stat-v{font-size:26px;font-weight:800;color:var(–text);line-height:1;}
+.stat-l{font-size:10px;color:var(–text3);font-weight:600;margin-top:3px;text-transform:uppercase;letter-spacing:.4px;}
+
+/* ═══════════════════════════════════════════════
+FORM ELEMENTS
+═══════════════════════════════════════════════ */
+.fs{padding:16px;display:flex;flex-direction:column;gap:12px;}
+.f{display:flex;flex-direction:column;gap:5px;}
+.f label{font-size:11px;font-weight:600;color:var(–text2);text-transform:uppercase;letter-spacing:.5px;}
+.f input,.f select,.f textarea{background:var(–surface2);border:1.5px solid var(–border);color:var(–text);font-family:‘Inter’,sans-serif;font-size:14px;font-weight:500;padding:11px 12px;border-radius:var(–r-sm);outline:none;width:100%;transition:all .15s;-webkit-appearance:none;}
+.f input:focus,.f select:focus{border-color:var(–blue);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+.f select{background-image:url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘12’ height=‘8’%3E%3Cpath d=‘M1 1l5 5 5-5’ stroke=’%2394A3B8’ stroke-width=‘1.5’ fill=‘none’ stroke-linecap=‘round’/%3E%3C/svg%3E”);background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.f-hint{font-size:11px;color:var(–text3);margin-top:2px;}
+
+/* ═══════════════════════════════════════════════
+BUTTONS
+═══════════════════════════════════════════════ */
+.btn{font-family:‘Inter’,sans-serif;font-weight:600;font-size:14px;padding:12px 20px;border-radius:var(–r-sm);border:none;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px;letter-spacing:-.1px;}
+.btn:active{transform:scale(.98);}
+.btn-primary{background:var(–blue);color:#fff;box-shadow:0 1px 3px rgba(37,99,235,.3);}
+.btn-primary:hover{background:var(–blue-hover);}
+.btn-secondary{background:var(–surface2);color:var(–text2);border:1px solid var(–border);}
+.btn-secondary:hover{border-color:var(–blue);color:var(–blue);}
+.btn-success{background:var(–green);color:#fff;}
+.btn-danger{background:var(–red-light);color:var(–red);border:1px solid #FECACA;}
+.btn-warn{background:var(–amber-light);color:#92400E;border:1px solid #FDE68A;}
+.btn-ghost{background:none;color:var(–text2);border:1px solid var(–border);}
+.btn-full{width:100%;}
+.btn-sm{padding:7px 12px;font-size:12px;}
+.btn-lg{padding:14px 24px;font-size:15px;border-radius:var(–r);}
+
+/* ═══════════════════════════════════════════════
+BADGES
+═══════════════════════════════════════════════ */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.3px;}
+.b-green{background:var(–green-light);color:var(–green);}
+.b-amber{background:var(–amber-light);color:#92400E;}
+.b-red{background:var(–red-light);color:var(–red);}
+.b-blue{background:var(–blue-light);color:var(–blue);}
+.b-purple{background:var(–purple-light);color:var(–purple);}
+.b-gray{background:var(–surface2);color:var(–text3);}
+
+/* ═══════════════════════════════════════════════
+LIST ROWS
+═══════════════════════════════════════════════ */
+.row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(–border);}
+.row:last-child{border-bottom:none;}
+.row-l{display:flex;align-items:center;gap:10px;}
+.row-ic{width:36px;height:36px;border-radius:10px;background:var(–blue-light);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.row-title{font-size:14px;font-weight:600;color:var(–text);}
+.row-desc{font-size:11px;color:var(–text3);margin-top:1px;}
+.row-r{text-align:right;}
+.row-val{font-size:15px;font-weight:700;color:var(–blue);}
+
+/* ═══════════════════════════════════════════════
+SUBMISSION CARDS
+═══════════════════════════════════════════════ */
+.sub-card{background:var(–surface);border:1px solid var(–border);border-radius:var(–r-lg);margin:8px 16px 0;padding:14px;box-shadow:var(–shadow-sm);cursor:pointer;transition:all .15s;}
+.sub-card:active{box-shadow:var(–shadow);border-color:var(–blue-mid);}
+.sub-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+.sub-name{font-size:15px;font-weight:700;color:var(–text);}
+.sub-store{font-size:12px;color:var(–text3);margin-top:1px;}
+.sub-bottom{display:flex;align-items:center;justify-content:space-between;}
+.sub-meta{font-size:11px;color:var(–text3);}
+.sub-units{font-size:13px;font-weight:700;color:var(–blue);}
+
+/* ═══════════════════════════════════════════════
+QTY INPUT BLOCKS
+═══════════════════════════════════════════════ */
+.model-block{margin:0 12px 10px;}
+.model-hd{font-size:11px;font-weight:700;color:var(–blue);text-transform:uppercase;letter-spacing:.8px;padding:9px 12px 7px;background:var(–blue-light);border-radius:var(–r-sm) var(–r-sm) 0 0;}
+.color-row{display:flex;align-items:center;padding:9px 12px;border-bottom:1px solid var(–border);background:var(–surface);gap:10px;}
+.color-row:last-child{border-bottom:none;border-radius:0 0 var(–r-sm) var(–r-sm);}
+.cdot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.cdot-silver{background:#94A3B8;border:1px solid #CBD5E1;}
+.cdot-blue{background:#3B82F6;} .cdot-orange{background:#F97316;}
+.clabel{flex:1;font-size:13px;font-weight:500;color:var(–text);}
+.qty-inp{width:68px;background:var(–surface2);border:1.5px solid var(–border);border-radius:6px;padding:7px 8px;font-size:15px;font-weight:700;text-align:center;color:var(–blue);font-family:‘Inter’,sans-serif;outline:none;}
+.qty-inp:focus{border-color:var(–blue);background:#fff;}
+
+/* ═══════════════════════════════════════════════
+SUBMIT BAR
+═══════════════════════════════════════════════ */
+.submit-bar{background:var(–surface);border-top:1px solid var(–border);padding:12px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.submit-total-num{font-size:20px;font-weight:800;color:var(–blue);}
+.submit-total-lbl{font-size:10px;font-weight:600;color:var(–text3);text-transform:uppercase;letter-spacing:.3px;}
+
+/* ═══════════════════════════════════════════════
+FILTER CHIPS
+═══════════════════════════════════════════════ */
+.chips{display:flex;gap:6px;padding:10px 16px 4px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex-shrink:0;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid var(–border);background:var(–surface);color:var(–text2);cursor:pointer;font-family:‘Inter’,sans-serif;transition:all .12s;}
+.chip.on{background:var(–blue-light);color:var(–blue);border-color:var(–blue-mid);}
+
+/* ═══════════════════════════════════════════════
+MODALS (bottom sheet)
+═══════════════════════════════════════════════ */
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:500;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px);}
+.overlay.open{display:flex;animation:fadein .15s ease;}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.sheet{background:var(–surface);border-radius:20px 20px 0 0;width:100%;max-width:430px;max-height:92dvh;overflow-y:auto;padding:20px 20px 40px;animation:sheetup .22s ease;}
+@keyframes sheetup{from{transform:translateY(60px);opacity:0}to{transform:translateY(0);opacity:1}}
+.sheet-handle{width:36px;height:4px;background:var(–border2);border-radius:2px;margin:0 auto 18px;}
+.sheet-title{font-size:18px;font-weight:800;color:var(–text);margin-bottom:4px;letter-spacing:-.3px;}
+.sheet-sub{font-size:13px;color:var(–text3);margin-bottom:16px;}
+.sheet-actions{display:flex;gap:8px;margin-top:18px;}
+.sheet-actions .btn{flex:1;}
+
+/* ═══════════════════════════════════════════════
+PIN PAD
+═══════════════════════════════════════════════ */
+.pin-dots{display:flex;justify-content:center;gap:12px;margin:16px 0;}
+.pdot{width:13px;height:13px;border-radius:50%;background:var(–border2);transition:all .15s;}
+.pdot.on{background:var(–blue);transform:scale(1.1);}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:0 auto;}
+.pkey{height:56px;background:var(–surface2);border:1.5px solid var(–border);border-radius:12px;font-size:20px;font-weight:700;color:var(–text);cursor:pointer;font-family:‘Inter’,sans-serif;display:flex;align-items:center;justify-content:center;transition:all .1s;}
+.pkey:active{background:var(–blue-light);border-color:var(–blue);transform:scale(.95);}
+.pkey.empty{opacity:0;pointer-events:none;}
+.pin-err{text-align:center;color:var(–red);font-size:12px;font-weight:600;margin-top:10px;min-height:18px;}
+
+/* ═══════════════════════════════════════════════
+AUTH SCREENS
+═══════════════════════════════════════════════ */
+.auth-screen{display:flex;flex-direction:column;min-height:100dvh;background:var(–bg);overflow-y:auto;}
+.auth-hero{background:linear-gradient(135deg,#1E3A8A,#2563EB);padding:52px 24px 32px;text-align:center;color:#fff;flex-shrink:0;}
+.auth-logo{width:60px;height:60px;background:rgba(255,255,255,.15);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;margin:0 auto 14px;backdrop-filter:blur(8px);}
+.auth-title{font-size:26px;font-weight:800;letter-spacing:-.5px;}
+.auth-subtitle{font-size:14px;opacity:.75;margin-top:6px;}
+.auth-body{flex:1;padding:24px 20px 40px;display:flex;flex-direction:column;gap:20px;}
+.auth-tabs{display:flex;background:var(–surface2);border-radius:10px;padding:3px;margin-bottom:4px;}
+.auth-tab{flex:1;padding:8px;text-align:center;font-size:13px;font-weight:600;color:var(–text3);border-radius:8px;cursor:pointer;transition:all .15s;}
+.auth-tab.on{background:var(–surface);color:var(–blue);box-shadow:var(–shadow-sm);}
+.auth-card{background:var(–surface);border-radius:var(–r-lg);border:1px solid var(–border);padding:20px;box-shadow:var(–shadow-sm);}
+
+/* ═══════════════════════════════════════════════
+SETUP SCREEN
+═══════════════════════════════════════════════ */
+.setup-screen{display:flex;flex-direction:column;min-height:100dvh;background:var(–bg);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.setup-hero{background:linear-gradient(135deg,#1E3A8A,#1D4ED8);padding:52px 24px 28px;color:#fff;flex-shrink:0;}
+.setup-hero-icon{width:48px;height:48px;background:rgba(255,255,255,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;margin-bottom:12px;}
+.setup-hero-title{font-size:22px;font-weight:800;letter-spacing:-.3px;}
+.setup-hero-sub{font-size:13px;opacity:.75;margin-top:4px;line-height:1.5;}
+.setup-body{padding:20px;display:flex;flex-direction:column;gap:16px;}
+.setup-step{display:flex;gap:12px;align-items:flex-start;}
+.setup-step-num{width:24px;height:24px;border-radius:50%;background:var(–blue);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.setup-step-text{font-size:13px;color:var(–text2);line-height:1.55;flex:1;}
+.setup-step-text strong{color:var(–text);}
+.setup-step-text a{color:var(–blue);font-weight:600;text-decoration:none;}
+
+/* ═══════════════════════════════════════════════
+ANALYTICS
+═══════════════════════════════════════════════ */
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px 0;}
+.a-card{background:var(–surface);border:1px solid var(–border);border-radius:var(–r);padding:12px;box-shadow:var(–shadow-sm);}
+.a-label{font-size:10px;font-weight:700;color:var(–text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+.a-bar-wrap{display:flex;flex-direction:column;gap:5px;}
+.a-bar-row{display:flex;align-items:center;gap:6px;}
+.a-bar-label{font-size:10px;color:var(–text2);width:52px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.a-bar-track{flex:1;height:6px;background:var(–surface2);border-radius:3px;overflow:hidden;}
+.a-bar-fill{height:100%;border-radius:3px;background:var(–blue);transition:width .6s ease;}
+.a-bar-val{font-size:10px;font-weight:700;color:var(–text);min-width:20px;text-align:right;}
+.a-total-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(–border);}
+.a-total-label{font-size:11px;font-weight:700;color:var(–text2);}
+.a-total-val{font-size:16px;font-weight:800;color:var(–blue);}
+.a-full{grid-column:1/-1;}
+
+/* ═══════════════════════════════════════════════
+CITY CHIPS (shipping)
+═══════════════════════════════════════════════ */
+.city-scroll{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 4px;scrollbar-width:none;}
+.city-scroll::-webkit-scrollbar{display:none;}
+.city-chip{flex-shrink:0;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid var(–border);background:var(–surface);color:var(–text2);cursor:pointer;font-family:‘Inter’,sans-serif;transition:all .12s;}
+.city-chip.on{background:var(–blue);color:#fff;border-color:var(–blue);}
+
+/* ═══════════════════════════════════════════════
+EMPTY STATE
+═══════════════════════════════════════════════ */
+.empty{padding:48px 24px;text-align:center;}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+.empty-title{font-size:15px;font-weight:700;color:var(–text);margin-bottom:4px;}
+.empty-sub{font-size:13px;color:var(–text3);line-height:1.5;}
+
+/* ═══════════════════════════════════════════════
+USER MANAGEMENT
+═══════════════════════════════════════════════ */
+.user-card{background:var(–surface);border:1px solid var(–border);border-radius:var(–r-lg);margin:8px 16px 0;box-shadow:var(–shadow-sm);overflow:hidden;}
+.user-card-top{display:flex;align-items:center;gap:12px;padding:14px 16px;}
+.user-av{width:40px;height:40px;border-radius:50%;background:var(–blue);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.user-info{flex:1;}
+.user-name{font-size:15px;font-weight:700;color:var(–text);}
+.user-id{font-size:11px;color:var(–text3);margin-top:1px;}
+.user-actions{display:flex;gap:6px;padding:0 16px 12px;}
+
+/* ═══════════════════════════════════════════════
+TOAST
+═══════════════════════════════════════════════ */
+.toast{position:fixed;bottom:calc(var(–tab-h)+12px);left:16px;right:16px;max-width:398px;margin:0 auto;background:var(–text);color:#fff;font-size:13px;font-weight:600;padding:12px 16px;border-radius:10px;z-index:9999;opacity:0;transform:translateY(6px);transition:all .25s;pointer-events:none;display:flex;align-items:center;gap:8px;box-shadow:var(–shadow-lg);}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast::before{font-size:14px;flex-shrink:0;}
+.toast.ok::before{content:‘✓’;color:var(–green);}
+.toast.err::before{content:‘✕’;color:var(–red);}
+.toast.info::before{content:‘ℹ’;color:#60A5FA;}
+
+/* ═══════════════════════════════════════════════
+OVERRIDE CARD
+═══════════════════════════════════════════════ */
+.ov-card{background:var(–surface);border:1px solid var(–border);border-radius:var(–r-lg);margin:8px 16px 0;overflow:hidden;box-shadow:var(–shadow-sm);border-left:3px solid var(–amber);}
+.ov-hd{padding:12px 14px;border-bottom:1px solid var(–border);display:flex;align-items:center;gap:8px;}
+.ov-row{display:flex;align-items:center;padding:9px 14px;border-bottom:1px solid var(–border);gap:8px;font-size:12px;}
+.ov-row:last-child{border-bottom:none;}
+.ov-model{flex:1;color:var(–text2);}
+
+/* ═══════════════════════════════════════════════
+ACCESS DENIED
+═══════════════════════════════════════════════ */
+.access-wall{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 24px;text-align:center;}
+.access-icon{font-size:48px;margin-bottom:14px;}
+.access-title{font-size:18px;font-weight:800;color:var(–text);margin-bottom:6px;}
+.access-sub{font-size:13px;color:var(–text3);margin-bottom:20px;line-height:1.5;}
+
+/* ═══════════════════════════════════════════════
+MISC
+═══════════════════════════════════════════════ */
+.divider{height:1px;background:var(–border);margin:8px 0;}
+.spinner{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .55s linear infinite;vertical-align:middle;margin-right:5px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.info-box{background:var(–blue-light);border-radius:var(–r-sm);padding:12px;font-size:13px;color:#1E40AF;line-height:1.6;}
+.warn-box{background:var(–amber-light);border-radius:var(–r-sm);padding:12px;font-size:13px;color:#92400E;line-height:1.6;}
+.section-label{font-size:11px;font-weight:700;color:var(–text3);text-transform:uppercase;letter-spacing:.6px;padding:14px 16px 6px;}
+</style>
+
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     SETUP WIZARD
+══════════════════════════════════════════ -->
+
+<div id="setup-screen" class="setup-screen" style="display:none;">
+  <div class="setup-hero">
+    <div class="setup-hero-icon">C</div>
+    <div class="setup-hero-title">Connect Firebase</div>
+    <div class="setup-hero-sub">One-time setup. Your whole team shares a single live database — every report syncs in real-time.</div>
+  </div>
+  <div class="setup-body">
+    <div class="setup-step"><div class="setup-step-num">1</div><div class="setup-step-text">Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> → Add project → name it anything → disable Analytics → Create</div></div>
+    <div class="setup-step"><div class="setup-step-num">2</div><div class="setup-step-text">Click <strong>Realtime Database</strong> → Create database → United States → <strong>Start in test mode</strong> → Enable</div></div>
+    <div class="setup-step"><div class="setup-step-num">3</div><div class="setup-step-text">Gear ⚙️ → <strong>Project Settings</strong> → scroll to "Your apps" → click <strong>&lt;/&gt;</strong> → register app → copy the 4 values below</div></div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="f"><label>API Key</label><input type="text" id="cfg-ak" placeholder="AIzaSy..."></div>
+      <div class="f"><label>Auth Domain</label><input type="text" id="cfg-ad" placeholder="your-project.firebaseapp.com"></div>
+      <div class="f"><label>Database URL</label><input type="text" id="cfg-du" placeholder="https://your-project-default-rtdb.firebaseio.com"></div>
+      <div class="f"><label>Project ID</label><input type="text" id="cfg-pi" placeholder="your-project-id"></div>
+    </div>
+    <button class="btn btn-primary btn-full btn-lg" id="connect-btn" onclick="doConnect()">Connect & Launch →</button>
+    <div id="connect-status" style="text-align:center;font-size:13px;color:var(--red);min-height:18px;"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     AUTH SCREEN (Login / Register)
+══════════════════════════════════════════ -->
+
+<div id="auth-screen" class="auth-screen" style="display:none;">
+  <div class="auth-hero">
+    <div class="auth-logo">C</div>
+    <div class="auth-title">CTI Operations</div>
+    <div class="auth-subtitle">iPhone reseller management platform</div>
+  </div>
+  <div class="auth-body">
+    <div class="auth-tabs">
+      <div class="auth-tab on" id="tab-login" onclick="switchAuthTab('login')">Sign In</div>
+      <div class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Request Access</div>
+    </div>
+
+```
+<!-- LOGIN -->
+<div id="login-form" class="auth-card">
+  <div style="display:flex;flex-direction:column;gap:12px;">
+    <div class="f"><label>User ID</label><input type="text" id="l-uid" placeholder="your.userid" autocomplete="username" autocapitalize="none"></div>
+    <div class="f"><label>Password</label><input type="password" id="l-pw" placeholder="••••••••" autocomplete="current-password"></div>
+    <div id="login-err" style="font-size:12px;color:var(--red);min-height:16px;"></div>
+    <button class="btn btn-primary btn-full" id="login-btn" onclick="doLogin()">Sign In →</button>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div id="register-form" class="auth-card" style="display:none;">
+  <div class="warn-box" style="margin-bottom:14px;">Your account will be reviewed by admin before you can submit reports.</div>
+  <div style="display:flex;flex-direction:column;gap:12px;">
+    <div class="f"><label>Full Name</label><input type="text" id="r-name" placeholder="e.g. Hamza Al-Rashid"></div>
+    <div class="f"><label>User ID</label><input type="text" id="r-uid" placeholder="e.g. hamza.rashid" autocapitalize="none"><div class="f-hint">Letters, numbers and dots only</div></div>
+    <div class="f"><label>Password</label><input type="password" id="r-pw" placeholder="Min 6 characters"></div>
+    <div class="f"><label>Confirm Password</label><input type="password" id="r-pw2" placeholder="Repeat password"></div>
+    <div class="f"><label>City</label>
+      <select id="r-city">
+        <option value="">— Select your city —</option>
+        <option>Dallas</option><option>Houston</option><option>Austin</option><option>San Antonio</option>
+      </select>
+    </div>
+    <div id="reg-err" style="font-size:12px;color:var(--red);min-height:16px;"></div>
+    <button class="btn btn-primary btn-full" id="reg-btn" onclick="doRegister()">Request Access →</button>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PENDING APPROVAL SCREEN
+══════════════════════════════════════════ -->
+
+<div id="pending-screen" style="display:none;min-height:100dvh;background:var(--bg);display:none;">
+  <div style="padding:80px 24px;text-align:center;">
+    <div style="font-size:56px;margin-bottom:16px;">⏳</div>
+    <div style="font-size:20px;font-weight:800;color:var(--text);margin-bottom:8px;">Awaiting Approval</div>
+    <div style="font-size:14px;color:var(--text3);line-height:1.6;margin-bottom:24px;">Your account is pending admin review. You'll be notified once approved.</div>
+    <button class="btn btn-secondary" onclick="doLogout()">Sign Out</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════════ -->
+
+<div class="shell" id="app" style="display:none;">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon">C</div>
+      <div class="brand-name">CTI <span>Hub</span></div>
+      <div class="live-badge"><div class="live-dot" id="live-dot"></div><div class="live-txt" id="live-txt">connecting</div></div>
+    </div>
+    <div class="topbar-right">
+      <div class="user-chip" id="user-chip" onclick="openUserMenu()">
+        <div class="avatar" id="user-av">?</div>
+        <span id="user-chip-name">...</span>
+      </div>
+      <button class="notif-btn" onclick="handleNotif()">🔔<span class="n-dot" id="n-dot"></span></button>
+    </div>
+  </div>
+
+  <div class="scroll" id="scroll">
+
+```
+<!-- DASHBOARD -->
+<div class="page active" id="pg-dash">
+  <div class="hero">
+    <div class="hero-greet" id="h-greet">Good day 👋</div>
+    <div class="hero-name" id="h-name">CTI Operations</div>
+    <div class="hero-date" id="h-date"></div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hero-stat-val" id="hs-units">0</div><div class="hero-stat-lbl">Units Today</div></div>
+      <div class="hero-stat"><div class="hero-stat-val" id="hs-reports">0</div><div class="hero-stat-lbl">Reports</div></div>
+      <div class="hero-stat" id="hs-mismatch-wrap" style="display:none;"><div class="hero-stat-val" id="hs-mismatch">0</div><div class="hero-stat-lbl">Mismatches</div></div>
+    </div>
+  </div>
+  <div class="stat-grid" id="stat-grid-admin" style="display:none;">
+    <div class="stat s-blue"><div class="stat-ic">📱</div><div class="stat-v" id="s-total">0</div><div class="stat-l">Total Units</div></div>
+    <div class="stat s-green"><div class="stat-ic">📋</div><div class="stat-v" id="s-reps">0</div><div class="stat-l">Reports</div></div>
+    <div class="stat s-amber"><div class="stat-ic">📦</div><div class="stat-v" id="s-ship">0</div><div class="stat-l">Pending Ship</div></div>
+    <div class="stat s-red"><div class="stat-ic">⚠️</div><div class="stat-v" id="s-mis">0</div><div class="stat-l">Mismatches</div></div>
+  </div>
+  <div class="card" id="city-card" style="display:none;margin-top:12px;">
+    <div class="card-hd"><div class="card-title">Today by City</div></div>
+    <div id="city-rows"></div>
+  </div>
+  <div class="card" style="margin-top:12px;">
+    <div class="card-hd"><div class="card-title" id="recent-title">My Recent Reports</div><button class="card-act" onclick="nav('reports')">See all →</button></div>
+    <div id="recent-rows"></div>
+  </div>
+  <div style="height:8px;"></div>
+</div>
+
+<!-- SUBMIT -->
+<div class="page" id="pg-submit">
+  <div class="pg-head"><div class="pg-title">New Report</div><div class="pg-sub">Enter today's purchases</div></div>
+  <div class="card" style="margin-top:8px;">
+    <div class="card-hd"><div class="card-title">Buyer Info</div></div>
+    <div class="fs">
+      <div class="f-row">
+        <div class="f"><label>Buyer Name</label><input type="text" id="f-buyer" placeholder="Buyer Name"></div>
+        <div class="f"><label>Name on Card</label><input type="text" id="f-card" placeholder="Card Name"></div>
+      </div>
+      <div class="f"><label>City</label>
+        <select id="f-city" onchange="loadStores()">
+          <option value="">— Select City —</option>
+          <option>Dallas</option><option>Houston</option><option>Austin</option><option>San Antonio</option>
+        </select>
+      </div>
+      <div class="f"><label>Store</label><select id="f-store"><option value="">— Select City First —</option></select></div>
+      <div class="f-row">
+        <div class="f"><label>Date</label><input type="date" id="f-date"></div>
+        <div class="f"><label>Company</label><select id="f-co"><option>CTI</option><option>STP</option></select></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><div class="card-title">Units Purchased</div><div id="submit-count" style="font-size:13px;font-weight:700;color:var(--blue);">0 units</div></div>
+    <div id="qty-blocks" style="padding:8px 0;"></div>
+  </div>
+  <div class="submit-bar">
+    <div style="flex:1;"><div class="submit-total-num" id="submit-total">0</div><div class="submit-total-lbl">Total Units</div></div>
+    <button class="btn btn-primary btn-lg" id="sub-btn" onclick="submitReport()">Submit Report →</button>
+  </div>
+</div>
+
+<!-- REPORTS -->
+<div class="page" id="pg-reports">
+  <div class="pg-head"><div class="pg-title" id="rpt-title">My Reports</div><div class="pg-sub" id="rpt-sub">Your submitted purchases</div></div>
+  <div id="admin-filter-block" style="display:none;">
+    <div class="chips" id="city-chips">
+      <div class="chip on" onclick="setFilter('',this)">All Cities</div>
+      <div class="chip" onclick="setFilter('Dallas',this)">Dallas</div>
+      <div class="chip" onclick="setFilter('Houston',this)">Houston</div>
+      <div class="chip" onclick="setFilter('Austin',this)">Austin</div>
+      <div class="chip" onclick="setFilter('San Antonio',this)">San Antonio</div>
+    </div>
+    <div style="padding:6px 16px 0;">
+      <div class="f"><label>Filter by Date</label><input type="date" id="f-date-filter" onchange="renderReports()"></div>
+    </div>
+  </div>
+  <div id="reports-list"></div>
+  <div style="height:8px;"></div>
+</div>
+
+<!-- SHIPPING (admin) -->
+<div class="page" id="pg-ship">
+  <div class="pg-head"><div class="pg-title">Shipping</div><div class="pg-sub">Live consolidated inventory by city</div></div>
+  <div id="ship-body"></div>
+</div>
+
+<!-- ANALYTICS (admin) -->
+<div class="page" id="pg-analytics">
+  <div class="pg-head"><div class="pg-title">Analytics</div><div class="pg-sub">Live breakdown — updates in real-time</div></div>
+  <div id="analytics-body"></div>
+</div>
+
+<!-- USERS (admin) -->
+<div class="page" id="pg-users">
+  <div class="pg-head"><div class="pg-title">Users</div><div class="pg-sub">Account management</div></div>
+  <div id="users-body"></div>
+</div>
+
+<!-- EXPORT (admin) -->
+<div class="page" id="pg-export">
+  <div class="pg-head"><div class="pg-title">Export</div><div class="pg-sub">Download as Excel</div></div>
+  <div id="export-body"></div>
+</div>
+```
+
+  </div><!-- /scroll -->
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" onclick="nav('dash')" id="t-dash"><div class="tab-ic">🏠</div><div class="tab-lb">Home</div></button>
+    <button class="tab" onclick="nav('submit')" id="t-submit"><div class="tab-ic">✏️</div><div class="tab-lb">Submit</div></button>
+    <button class="tab" onclick="nav('reports')" id="t-reports"><div class="tab-ic">📋</div><div class="tab-lb">Reports</div><span class="tab-badge" id="tb-reports">0</span></button>
+    <button class="tab" onclick="nav('ship')" id="t-ship" style="display:none;"><div class="tab-ic">📦</div><div class="tab-lb">Shipping</div><span class="tab-badge" id="tb-ship">0</span></button>
+    <button class="tab" onclick="nav('analytics')" id="t-analytics" style="display:none;"><div class="tab-ic">📊</div><div class="tab-lb">Analytics</div></button>
+    <button class="tab" onclick="nav('users')" id="t-users" style="display:none;"><div class="tab-ic">👥</div><div class="tab-lb">Users</div><span class="tab-badge" id="tb-users">0</span></button>
+    <button class="tab" onclick="nav('export')" id="t-export" style="display:none;"><div class="tab-ic">⬇</div><div class="tab-lb">Export</div></button>
+  </nav>
+</div>
+
+<!-- ═══ MODALS ══════════════════════════════ -->
+
+<!-- Detail -->
+
+<div class="overlay" id="m-detail"><div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="m-detail-title">Report Detail</div>
+  <div id="m-detail-body"></div>
+  <div class="sheet-actions">
+    <button class="btn btn-ghost" onclick="CM('m-detail')">Close</button>
+    <button class="btn btn-warn btn-sm" id="m-ov-btn" style="display:none;" onclick="CM('m-detail');openOverride(selId)">Override</button>
+    <button class="btn btn-success btn-sm" id="m-vf-btn" style="display:none;" onclick="doVerify(selId);CM('m-detail')">✓ Verify</button>
+  </div>
+</div></div>
+
+<!-- Override -->
+
+<div class="overlay" id="m-override"><div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">Physical Count Override</div>
+  <div class="sheet-sub">Adjust quantities to match physical count. Changes reflect in shipping totals immediately.</div>
+  <div id="m-ov-body"></div>
+  <div class="sheet-actions">
+    <button class="btn btn-ghost" onclick="CM('m-override')">Cancel</button>
+    <button class="btn btn-danger" onclick="saveOverride()">Save Override</button>
+  </div>
+</div></div>
+
+<!-- Create User (admin) -->
+
+<div class="overlay" id="m-create-user"><div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">Create Account</div>
+  <div class="sheet-sub">New accounts are active immediately when created by admin.</div>
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    <div class="f"><label>Full Name</label><input type="text" id="cu-name" placeholder="e.g. Hamza Al-Rashid"></div>
+    <div class="f"><label>User ID</label><input type="text" id="cu-uid" placeholder="e.g. hamza.rashid" autocapitalize="none"></div>
+    <div class="f"><label>Password</label><input type="password" id="cu-pw" placeholder="Min 6 characters"></div>
+    <div class="f"><label>Role</label>
+      <select id="cu-role">
+        <option value="buyer">Buyer</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div class="f"><label>City</label>
+      <select id="cu-city">
+        <option value="">— All Cities —</option>
+        <option>Dallas</option><option>Houston</option><option>Austin</option><option>San Antonio</option>
+      </select>
+    </div>
+  </div>
+  <div id="cu-err" style="font-size:12px;color:var(--red);margin-top:8px;min-height:16px;"></div>
+  <div class="sheet-actions">
+    <button class="btn btn-ghost" onclick="CM('m-create-user')">Cancel</button>
+    <button class="btn btn-primary" onclick="doCreateUser()">Create Account</button>
+  </div>
+</div></div>
+
+<!-- User Menu -->
+
+<div class="overlay" id="m-user-menu"><div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="m-menu-title">Account</div>
+  <div id="m-menu-body"></div>
+</div></div>
+
+<!-- PIN (admin elevation) -->
+
+<div class="overlay" id="m-pin"><div class="sheet">
+  <div class="sheet-handle"></div>
+  <div style="text-align:center;">
+    <div style="font-size:28px;margin-bottom:8px;">🔑</div>
+    <div class="sheet-title" style="text-align:center;">Admin Access</div>
+    <div style="font-size:13px;color:var(--text3);margin-bottom:4px;" id="pin-sub-txt">Enter your 4-digit PIN</div>
+  </div>
+  <div class="pin-dots" id="pin-dots"></div>
+  <div class="pin-pad" id="pin-pad"></div>
+  <div class="pin-err" id="pin-err"></div>
+  <div style="margin-top:14px;text-align:center;"><button class="btn btn-ghost btn-sm" onclick="CM('m-pin');pinBuf=[];rDots();">Cancel</button></div>
+</div></div>
+
+<!-- Change PIN -->
+
+<div class="overlay" id="m-chpin"><div class="sheet">
+  <div class="sheet-handle"></div>
+  <div style="text-align:center;">
+    <div style="font-size:28px;margin-bottom:8px;">🔐</div>
+    <div class="sheet-title" style="text-align:center;">Change Admin PIN</div>
+    <div style="font-size:13px;color:var(--text3);margin-bottom:4px;" id="chpin-sub">Enter new 4-digit PIN</div>
+  </div>
+  <div class="pin-dots" id="chpin-dots"></div>
+  <div class="pin-pad" id="chpin-pad"></div>
+  <div class="pin-err" id="chpin-err"></div>
+  <div style="margin-top:14px;text-align:center;"><button class="btn btn-ghost btn-sm" onclick="CM('m-chpin');chBuf=[];chStage='new';">Cancel</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   CONSTANTS
+══════════════════════════════════════════════════ */
+var STORES={
+  Dallas:['NorthPark R144','Knox R042','Galleria R746','Southlake R151','University R316'],
+  Houston:['Woodlands R126','Memorial R164','Galleria R058','Highland R437','WillowBrook','First Colony','Baybrook R204'],
+  Austin:['Barton Creek R085','Domain R216'],
+  'San Antonio':['LA CANTERA R131','NorthStar R290']
+};
+var MODELS=[
+  {id:'pm256',name:'17 Pro Max 256GB',short:'PM 256'},
+  {id:'pm512',name:'17 Pro Max 512GB',short:'PM 512'},
+  {id:'pm1tb',name:'17 Pro Max 1TB',  short:'PM 1TB'},
+  {id:'p256', name:'17 Pro 256GB',    short:'P 256'}
+];
+var COLORS=['Silver','Blue','Orange'];
+var ADMIN_PAGES=['ship','analytics','users','export'];
+
+/* ══════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════ */
+var db=null;
+var subs={}, ovs={}, users={};
+var me=null; // current user object {uid,name,role,city,status}
+var adminPin=localStorage.getItem('cti_pin')||'1234';
+var selId=null, shipCity='Dallas', cityFilter='';
+var pinBuf=[], chBuf=[], chStage='new', chFirst='';
+var _listeners=[];
+
+/* ══════════════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════════════ */
+window.onload=function(){
+  G('h-date').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  G('f-date').value=td();
+  buildQty();
+  buildPin('pin-pad','pp');
+  buildPin('chpin-pad','cp');
+  rDots(); rCDots();
+  var cfg=loadCfg();
+  if(cfg) bootFB(cfg);
+  else show('setup-screen');
+};
+function td(){ return new Date().toISOString().split('T')[0]; }
+function G(id){ return document.getElementById(id); }
+function V(id){ var e=G(id); return e?e.value.trim():''; }
+function S(id,v){ var e=G(id); if(e)e.textContent=v; }
+function show(id){
+  ['setup-screen','auth-screen','pending-screen','app'].forEach(function(s){
+    G(s).style.display=s===id?(id==='app'?'flex':'flex'):'none';
+  });
+  if(id==='pending-screen') G('pending-screen').style.display='flex';
+}
+
+/* ══════════════════════════════════════════════════
+   FIREBASE SETUP
+══════════════════════════════════════════════════ */
+function loadCfg(){ var s=localStorage.getItem('cti_fb'); return s?JSON.parse(s):null; }
+
+function doConnect(){
+  var ak=V('cfg-ak'),ad=V('cfg-ad'),du=V('cfg-du'),pi=V('cfg-pi');
+  if(!ak||!ad||!du||!pi){ G('connect-status').textContent='Please fill in all 4 fields'; return; }
+  var cfg={apiKey:ak,authDomain:ad,databaseURL:du,projectId:pi};
+  var btn=G('connect-btn');
+  btn.innerHTML='<span class="spinner"></span>Testing connection...'; btn.disabled=true;
+  try{
+    var app=firebase.initializeApp(cfg,'test_'+Date.now());
+    firebase.database(app).ref('__ping__').set({t:Date.now()})
+      .then(function(){
+        localStorage.setItem('cti_fb',JSON.stringify(cfg));
+        bootFB(cfg);
+      })
+      .catch(function(e){ G('connect-status').textContent='Connection failed: '+e.message; btn.innerHTML='Connect & Launch →'; btn.disabled=false; });
+  }catch(e){ G('connect-status').textContent='Error: '+e.message; btn.innerHTML='Connect & Launch →'; btn.disabled=false; }
+}
+
+function bootFB(cfg){
+  try{
+    var app=firebase.apps.length?firebase.apps[0]:firebase.initializeApp(cfg);
+    db=firebase.database(app);
+    show('auth-screen');
+    // Check session
+    var sess=sessionStorage.getItem('cti_me');
+    if(sess){ me=JSON.parse(sess); afterLogin(); }
+  }catch(e){ G('connect-status') && (G('connect-status').textContent='Boot error: '+e.message); }
+}
+
+/* ══════════════════════════════════════════════════
+   AUTH
+══════════════════════════════════════════════════ */
+function switchAuthTab(t){
+  G('tab-login').className='auth-tab'+(t==='login'?' on':'');
+  G('tab-register').className='auth-tab'+(t==='register'?' on':'');
+  G('login-form').style.display=t==='login'?'block':'none';
+  G('register-form').style.display=t==='register'?'block':'none';
+}
+
+function hashPw(pw){
+  // Simple hash for demo — in production use Firebase Auth
+  var h=0;
+  for(var i=0;i<pw.length;i++){ h=((h<<5)-h)+pw.charCodeAt(i); h|=0; }
+  return 'h_'+Math.abs(h).toString(36)+'_'+pw.length;
+}
+
+function doLogin(){
+  var uid=V('l-uid').toLowerCase(), pw=V('l-pw');
+  if(!uid||!pw){ G('login-err').textContent='Enter user ID and password'; return; }
+  G('login-btn').innerHTML='<span class="spinner"></span>Signing in...'; G('login-btn').disabled=true;
+  db.ref('users/'+uid).once('value').then(function(snap){
+    var u=snap.val();
+    if(!u){ G('login-err').textContent='User ID not found'; G('login-btn').innerHTML='Sign In →'; G('login-btn').disabled=false; return; }
+    if(u.pwHash!==hashPw(pw)){ G('login-err').textContent='Incorrect password'; G('login-btn').innerHTML='Sign In →'; G('login-btn').disabled=false; return; }
+    if(u.status==='suspended'){ G('login-err').textContent='Account suspended. Contact admin.'; G('login-btn').innerHTML='Sign In →'; G('login-btn').disabled=false; return; }
+    me={uid:uid,name:u.name,role:u.role||'buyer',city:u.city||'',status:u.status||'pending'};
+    sessionStorage.setItem('cti_me',JSON.stringify(me));
+    G('login-btn').innerHTML='Sign In →'; G('login-btn').disabled=false;
+    afterLogin();
+  }).catch(function(e){ G('login-err').textContent='Error: '+e.message; G('login-btn').innerHTML='Sign In →'; G('login-btn').disabled=false; });
+}
+
+function doRegister(){
+  var name=V('r-name'), uid=V('r-uid').toLowerCase(), pw=V('r-pw'), pw2=V('r-pw2'), city=V('r-city');
+  if(!name||!uid||!pw||!city){ G('reg-err').textContent='All fields are required'; return; }
+  if(!/^[a-z0-9.]+$/.test(uid)){ G('reg-err').textContent='User ID: letters, numbers and dots only'; return; }
+  if(pw.length<6){ G('reg-err').textContent='Password must be at least 6 characters'; return; }
+  if(pw!==pw2){ G('reg-err').textContent='Passwords do not match'; return; }
+  G('reg-btn').innerHTML='<span class="spinner"></span>Submitting...'; G('reg-btn').disabled=true;
+  db.ref('users/'+uid).once('value').then(function(snap){
+    if(snap.exists()){ G('reg-err').textContent='User ID already taken'; G('reg-btn').innerHTML='Request Access →'; G('reg-btn').disabled=false; return; }
+    return db.ref('users/'+uid).set({name:name,uid:uid,pwHash:hashPw(pw),role:'buyer',city:city,status:'pending',createdAt:new Date().toISOString()});
+  }).then(function(){
+    me={uid:uid,name:name,role:'buyer',city:city,status:'pending'};
+    sessionStorage.setItem('cti_me',JSON.stringify(me));
+    G('reg-btn').innerHTML='Request Access →'; G('reg-btn').disabled=false;
+    afterLogin();
+  }).catch(function(e){ if(e){ G('reg-err').textContent='Error: '+e.message; G('reg-btn').innerHTML='Request Access →'; G('reg-btn').disabled=false; } });
+}
+
+function afterLogin(){
+  if(!me) return;
+  if(me.status==='pending'){ show('pending-screen'); return; }
+  if(me.status==='suspended'){ show('auth-screen'); toast('Account suspended','err'); return; }
+  // Active — launch app
+  show('app');
+  applyRole();
+  startListeners();
+  // Pre-fill buyer name
+  G('f-buyer').value=me.name;
+  if(me.city) G('f-city').value=me.city;
+  // Greet
+  var hr=new Date().getHours();
+  var greet=hr<12?'Good morning ☀️':hr<17?'Good afternoon 👋':'Good evening 🌙';
+  S('h-greet',greet);
+  S('h-name',me.name);
+}
+
+function doLogout(){
+  _listeners.forEach(function(f){ try{f();}catch(e){} });
+  _listeners=[];
+  me=null; subs={}; ovs={}; users={};
+  sessionStorage.removeItem('cti_me');
+  show('auth-screen');
+  G('l-uid').value=''; G('l-pw').value=''; G('login-err').textContent='';
+}
+
+/* ══════════════════════════════════════════════════
+   ROLE & UI
+══════════════════════════════════════════════════ */
+function applyRole(){
+  if(!me) return;
+  var isA=me.role==='admin';
+  // Tabs
+  ADMIN_PAGES.forEach(function(p){ var t=G('t-'+p); if(t)t.style.display=isA?'':'none'; });
+  // User chip
+  G('user-av').textContent=(me.name||'?')[0].toUpperCase();
+  S('user-chip-name',me.name);
+  G('user-chip').className='user-chip'+(isA?' admin-chip':'');
+  // Dashboard
+  G('stat-grid-admin').style.display=isA?'grid':'none';
+  G('city-card').style.display=isA?'block':'none';
+  G('hs-mismatch-wrap').style.display=isA?'block':'none';
+  G('recent-title').textContent=isA?'Recent Reports':'My Recent Reports';
+  // Reports page
+  G('admin-filter-block').style.display=isA?'block':'none';
+  G('rpt-title').textContent=isA?'All Reports':'My Reports';
+  G('rpt-sub').textContent=isA?'All buyer submissions — live':'Your submitted purchases';
+  // Notif bell
+  G('n-dot').style.display='none';
+}
+
+/* ══════════════════════════════════════════════════
+   FIREBASE LISTENERS
+══════════════════════════════════════════════════ */
+function startListeners(){
+  var dot=G('live-dot'), txt=G('live-txt');
+  var offSubs=db.ref('submissions').on('value',function(snap){
+    var raw=snap.val()||{};
+    Object.keys(raw).forEach(function(k){ if(raw[k])raw[k]._id=k; });
+    subs=raw;
+    dot.className='live-dot on'; txt.textContent='live';
+    refreshAll();
+  },function(){ dot.className='live-dot'; txt.textContent='offline'; toast('Connection lost','err'); });
+
+  var offOvs=db.ref('overrides').on('value',function(snap){ ovs=snap.val()||{}; refreshAll(); });
+
+  var offUsers=db.ref('users').on('value',function(snap){
+    users=snap.val()||{};
+    // Check if current user got approved
+    if(me && me.status==='pending' && users[me.uid] && users[me.uid].status==='active'){
+      me.status='active'; sessionStorage.setItem('cti_me',JSON.stringify(me)); afterLogin();
+    }
+    if(me && me.role==='admin'){
+      var pending=Object.values(users).filter(function(u){ return u.status==='pending'; }).length;
+      var tb=G('tb-users'); if(tb){ tb.textContent=pending; tb.className='tab-badge'+(pending?' show':''); }
+      G('n-dot').style.display=pending?'':'none';
+    }
+  });
+
+  _listeners.push(function(){ db.ref('submissions').off('value',offSubs); });
+  _listeners.push(function(){ db.ref('overrides').off('value',offOvs); });
+  _listeners.push(function(){ db.ref('users').off('value',offUsers); });
+}
+
+function refreshAll(){
+  updateBadges();
+  var p=curPage();
+  if(p==='dash')        renderDash();
+  if(p==='reports')     renderReports();
+  if(p==='ship')        renderShip();
+  if(p==='analytics')   renderAnalytics();
+  if(p==='users')       renderUsers();
+}
+
+/* ══════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════ */
+function nav(pg){
+  if(me && me.role!=='admin' && ADMIN_PAGES.indexOf(pg)>-1){ toast('Admin access required','err'); return; }
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  var pg_el=G('pg-'+pg); if(pg_el)pg_el.classList.add('active');
+  var t_el=G('t-'+pg); if(t_el)t_el.classList.add('on');
+  G('scroll').scrollTop=0;
+  if(pg==='dash')       renderDash();
+  if(pg==='reports')    renderReports();
+  if(pg==='ship')       renderShip();
+  if(pg==='analytics')  renderAnalytics();
+  if(pg==='users')      renderUsers();
+  if(pg==='export')     renderExport();
+}
+function curPage(){ var a=document.querySelector('.page.active'); return a?a.id.replace('pg-',''):'dash'; }
+
+/* ══════════════════════════════════════════════════
+   STORES
+══════════════════════════════════════════════════ */
+function loadStores(){
+  var c=G('f-city').value;
+  G('f-store').innerHTML=c?(STORES[c]||[]).map(function(s){ return'<option>'+s+'</option>'; }).join(''):'<option>— Select City First —</option>';
+}
+// Pre-load if city set
+function maybeLoadStores(){ if(G('f-city').value) loadStores(); }
+
+/* ══════════════════════════════════════════════════
+   QTY INPUTS
+══════════════════════════════════════════════════ */
+function buildQty(){
+  G('qty-blocks').innerHTML=MODELS.map(function(m){
+    return'<div class="model-block"><div class="model-hd">'+m.name+'</div>'+
+      COLORS.map(function(c){
+        return'<div class="color-row"><span class="cdot cdot-'+c.toLowerCase()+'"></span><span class="clabel">'+c+'</span><input type="number" min="0" value="0" class="qty-inp" id="q-'+m.id+'-'+c.toLowerCase()+'" oninput="calcTotal()"></div>';
+      }).join('')+'</div>';
+  }).join('');
+}
+function calcTotal(){
+  var t=0;
+  MODELS.forEach(function(m){ COLORS.forEach(function(c){ t+=parseInt(G('q-'+m.id+'-'+c.toLowerCase()).value||0); }); });
+  S('submit-total',t);
+  S('submit-count',t+' units');
+}
+
+/* ══════════════════════════════════════════════════
+   SUBMIT
+══════════════════════════════════════════════════ */
+function submitReport(){
+  if(!db){ toast('Not connected','err'); return; }
+  if(me && me.status!=='active'){ toast('Account not active','err'); return; }
+  var buyer=V('f-buyer'), card=V('f-card'), city=V('f-city'), store=V('f-store'), date=V('f-date'), co=V('f-co');
+  if(!buyer||!city||!store||!date){ toast('Fill in all required fields','err'); return; }
+  var q={}, total=0;
+  MODELS.forEach(function(m){ COLORS.forEach(function(c){ var v=parseInt(G('q-'+m.id+'-'+c.toLowerCase()).value||0); q[m.id+'_'+c.toLowerCase()]=v; total+=v; }); });
+  if(!total){ toast('Add at least 1 unit','err'); return; }
+  var btn=G('sub-btn');
+  btn.innerHTML='<span class="spinner"></span>Saving...'; btn.disabled=true;
+  db.ref('submissions').push({
+    date:date,buyer:buyer,card:card,city:city,store:store,company:co,
+    quantities:q,total:total,status:'pending',
+    submittedBy:me?me.uid:'',
+    submittedAt:new Date().toISOString()
+  }).then(function(){
+    MODELS.forEach(function(m){ COLORS.forEach(function(c){ G('q-'+m.id+'-'+c.toLowerCase()).value=0; }); });
+    S('submit-total','0'); S('submit-count','0 units');
+    toast(total+' units submitted ✓','ok');
+    nav('reports');
+  }).catch(function(e){ toast('Save failed: '+e.message,'err'); })
+  .finally(function(){ btn.innerHTML='Submit Report →'; btn.disabled=false; });
+}
+
+/* ══════════════════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════════════════ */
+function renderDash(){
+  if(!me) return;
+  var t=td(), all=oVals(subs);
+  var mine=me.role==='admin'?all:all.filter(function(s){ return lc(s.buyer)===lc(me.name)||s.submittedBy===me.uid; });
+  var todaySubs=mine.filter(function(s){ return s.date===t; });
+  var totalU=todaySubs.reduce(function(a,s){ return a+effT(s); },0);
+  var misU=all.filter(function(s){ return s.status==='mismatch'; }).length;
+  S('hs-units',totalU); S('hs-reports',todaySubs.length); S('hs-mismatch',misU);
+  if(me.role==='admin'){
+    S('s-total',all.reduce(function(a,s){ return a+effT(s); },0));
+    S('s-reps',all.length);
+    S('s-ship',all.filter(function(s){ return s.status!=='shipped'; }).reduce(function(a,s){ return a+effT(s); },0));
+    S('s-mis',misU);
+    // City
+    var ct={};
+    all.filter(function(s){ return s.date===t; }).forEach(function(s){ ct[s.city]=(ct[s.city]||0)+effT(s); });
+    var maxV=Math.max.apply(null,Object.values(ct).concat([1]));
+    var ch=Object.keys(ct).length?'':'<div class="empty"><div class="empty-icon">🏙️</div><div class="empty-sub">No reports today</div></div>';
+    Object.keys(ct).forEach(function(c){
+      var n=ct[c], pct=Math.round(n/maxV*100);
+      ch+='<div class="row"><div class="row-l"><div class="row-ic">🏙️</div><div><div class="row-title">'+c+'</div><div style="margin-top:4px;height:4px;width:'+Math.max(pct,4)+'%;background:var(--blue);border-radius:2px;max-width:100px;"></div></div></div><div class="row-r"><div class="row-val">'+n+'</div><div class="row-desc">units</div></div></div>';
+    });
+    G('city-rows').innerHTML=ch;
+  }
+  var rec=mine.slice().sort(function(a,b){ return (b.submittedAt||'').localeCompare(a.submittedAt||''); }).slice(0,5);
+  var rh=rec.length?'':'<div class="empty"><div class="empty-icon">📋</div><div class="empty-sub">No reports yet</div></div>';
+  rec.forEach(function(s){ rh+=mkSubRow(s); });
+  G('recent-rows').innerHTML=rh;
+}
+
+function mkSubRow(s){
+  return'<div class="row" onclick="openDetail(\''+s._id+'\')" style="cursor:pointer;">'+
+    '<div class="row-l"><div class="row-ic">📱</div><div><div class="row-title">'+esc(s.buyer)+'</div><div class="row-desc">'+esc(s.store)+' · '+s.date+'</div></div></div>'+
+    '<div class="row-r"><div class="row-val">'+effT(s)+'</div><span class="badge '+bdgCls(s.status)+'">'+s.status+'</span></div></div>';
+}
+
+/* ══════════════════════════════════════════════════
+   REPORTS
+══════════════════════════════════════════════════ */
+var _cityFilter='';
+function setFilter(city,btn){
+  _cityFilter=city;
+  document.querySelectorAll('#city-chips .chip').forEach(function(c){ c.classList.remove('on'); });
+  btn.classList.add('on'); renderReports();
+}
+function renderReports(){
+  if(!me) return;
+  var all=oVals(subs);
+  var list=me.role==='admin'?all:all.filter(function(s){ return lc(s.buyer)===lc(me.name)||s.submittedBy===me.uid; });
+  list.sort(function(a,b){ return (b.submittedAt||'').localeCompare(a.submittedAt||''); });
+  if(_cityFilter) list=list.filter(function(s){ return s.city===_cityFilter; });
+  var df=G('f-date-filter'); if(df&&df.value&&me.role==='admin') list=list.filter(function(s){ return s.date===df.value; });
+  var el=G('reports-list');
+  if(!list.length){ el.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div class="empty-title">No reports found</div><div class="empty-sub">'+(me.role==='buyer'?'Submit your first report':'No submissions match filters')+'</div></div>'; return; }
+  el.innerHTML=list.map(function(s){
+    var hasOv=ovs[s._id]&&Object.keys(ovs[s._id]).length>0;
+    return'<div class="sub-card" onclick="openDetail(\''+s._id+'\')">'+
+      '<div class="sub-top"><div><div class="sub-name">'+esc(s.buyer)+'</div><div class="sub-store">'+esc(s.store)+' · '+esc(s.city)+'</div></div>'+
+      '<span class="badge '+bdgCls(s.status)+'">'+s.status+'</span></div>'+
+      '<div class="sub-bottom"><div class="sub-meta">'+s.date+(hasOv?' · <span style="color:var(--amber);">overridden</span>':'')+'</div>'+
+      '<div class="sub-units">'+effT(s)+' units</div></div></div>';
+  }).join('');
+}
+
+/* ══════════════════════════════════════════════════
+   DETAIL MODAL
+══════════════════════════════════════════════════ */
+function openDetail(id){
+  var s=subs[id]; if(!s)return;
+  if(me && me.role==='buyer' && lc(s.buyer)!==lc(me.name) && s.submittedBy!==me.uid){ toast('Access denied','err'); return; }
+  selId=id;
+  S('m-detail-title',s.buyer+' — '+s.date);
+  G('m-ov-btn').style.display=me&&me.role==='admin'?'':'none';
+  G('m-vf-btn').style.display=me&&me.role==='admin'?'':'none';
+  var myO=ovs[id]||{};
+  var html='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--surface2);border-radius:var(--r-sm);padding:12px;margin-bottom:14px;font-size:13px;">';
+  html+='<div><div style="color:var(--text3);font-size:10px;text-transform:uppercase;font-weight:600;margin-bottom:2px;">Store</div><div style="font-weight:600;">'+esc(s.store)+'</div></div>';
+  html+='<div><div style="color:var(--text3);font-size:10px;text-transform:uppercase;font-weight:600;margin-bottom:2px;">City</div><div style="font-weight:600;">'+esc(s.city)+'</div></div>';
+  html+='<div><div style="color:var(--text3);font-size:10px;text-transform:uppercase;font-weight:600;margin-bottom:2px;">Name on Card</div><div style="font-weight:600;">'+esc(s.card)+'</div></div>';
+  html+='<div><div style="color:var(--text3);font-size:10px;text-transform:uppercase;font-weight:600;margin-bottom:2px;">Company</div><div style="font-weight:600;">'+esc(s.company)+'</div></div>';
+  html+='</div>';
+  var grand=0;
+  MODELS.forEach(function(m){
+    var mt=0; COLORS.forEach(function(c){ mt+=eQ(s,myO,m.id+'_'+c.toLowerCase()); });
+    if(!mt)return;
+    html+='<div style="margin-bottom:12px;"><div style="font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;">'+m.name+'</div>';
+    COLORS.forEach(function(c){
+      var key=m.id+'_'+c.toLowerCase(), rep=s.quantities[key]||0, eff=eQ(s,myO,key);
+      if(!rep&&!eff)return; grand+=eff;
+      var isO=myO[key]!==undefined;
+      html+='<div style="display:flex;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);">';
+      html+='<span class="cdot cdot-'+c.toLowerCase()+'" style="margin-right:8px;flex-shrink:0;"></span>';
+      html+='<span style="flex:1;font-size:13px;">'+c+'</span>';
+      html+='<span style="font-size:15px;font-weight:700;color:'+(isO?'var(--amber)':'var(--blue)')+';">'+eff+'</span>';
+      if(isO) html+='<span style="font-size:10px;color:var(--text3);margin-left:6px;">(was '+rep+')</span>';
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  html+='<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:10px;border-top:2px solid var(--border);">';
+  html+='<span style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;">Total</span>';
+  html+='<span style="font-size:22px;font-weight:800;color:var(--blue);">'+grand+'</span></div>';
+  G('m-detail-body').innerHTML=html;
+  OM('m-detail');
+}
+
+/* ══════════════════════════════════════════════════
+   OVERRIDE
+══════════════════════════════════════════════════ */
+function openOverride(id){
+  if(!me||me.role!=='admin'){ toast('Admin only','err'); return; }
+  var s=subs[id]; if(!s)return;
+  selId=id;
+  var myO=ovs[id]||{};
+  var html='<div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px;">'+esc(s.buyer)+' · '+esc(s.store)+'</div>';
+  MODELS.forEach(function(m){ COLORS.forEach(function(c){
+    var key=m.id+'_'+c.toLowerCase(), rep=s.quantities[key]||0, cur=myO[key]!==undefined?myO[key]:rep;
+    html+='<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">';
+    html+='<span class="cdot cdot-'+c.toLowerCase()+'"></span>';
+    html+='<span style="flex:1;font-size:12px;color:var(--text2);">'+m.short+' / '+c+'</span>';
+    html+='<span style="color:var(--blue);font-weight:700;font-size:13px;min-width:22px;text-align:center;">'+rep+'</span>';
+    html+='<span style="color:var(--text3);font-size:11px;">→</span>';
+    html+='<input type="number" min="0" value="'+cur+'" id="ov-'+m.id+'-'+c.toLowerCase()+'" class="qty-inp" style="width:64px;">';
+    html+='</div>';
+  }); });
+  G('m-ov-body').innerHTML=html;
+  OM('m-override');
+}
+function saveOverride(){
+  if(!db)return;
+  var s=subs[selId]; if(!s)return;
+  var data={}, mis=false;
+  MODELS.forEach(function(m){ COLORS.forEach(function(c){
+    var key=m.id+'_'+c.toLowerCase();
+    var el=G('ov-'+m.id+'-'+c.toLowerCase()); if(!el)return;
+    var nv=parseInt(el.value)||0, rep=s.quantities[key]||0;
+    if(nv!==rep){ data[key]=nv; mis=true; }
+  }); });
+  var p1=db.ref('overrides/'+selId).set(Object.keys(data).length?data:null);
+  var p2=db.ref('submissions/'+selId+'/status').set(mis?'mismatch':'pending');
+  Promise.all([p1,p2]).then(function(){ CM('m-override'); toast('Override saved','ok'); }).catch(function(e){ toast('Failed: '+e.message,'err'); });
+}
+function doVerify(id){
+  if(!db||!me||me.role!=='admin')return;
+  db.ref('submissions/'+id+'/status').set('verified').then(function(){ toast('Report verified ✓','ok'); });
+}
+function doClearOv(id){
+  if(!db)return;
+  Promise.all([db.ref('overrides/'+id).remove(),db.ref('submissions/'+id+'/status').set('pending')]).then(function(){ toast('Override cleared','ok'); });
+}
+
+/* ══════════════════════════════════════════════════
+   SHIPPING
+══════════════════════════════════════════════════ */
+function renderShip(){
+  var el=G('ship-body');
+  if(!me||me.role!=='admin'){ el.innerHTML=mkWall(); return; }
+  var all=oVals(subs);
+  var cities=['Dallas','Houston','Austin','San Antonio'];
+  var html='<div class="city-scroll">'+cities.map(function(c){
+    var cnt=all.filter(function(s){ return s.city===c; }).reduce(function(a,s){ return a+effT(s); },0);
+    return'<div class="city-chip'+(c===shipCity?' on':'')+'" onclick="shipCity=\''+c+'\';renderShip()">'+c+' <span style="opacity:.65;font-size:10px;">'+cnt+'</span></div>';
+  }).join('')+'</div>';
+
+  var cs=all.filter(function(s){ return s.city===shipCity; });
+  var totals={};
+  MODELS.forEach(function(m){ COLORS.forEach(function(c){ totals[m.id+'_'+c.toLowerCase()]=0; }); });
+  cs.forEach(function(s){ MODELS.forEach(function(m){ COLORS.forEach(function(c){ var k=m.id+'_'+c.toLowerCase(); totals[k]+=eQK(s,k); }); }); });
+  var grand=Object.values(totals).reduce(function(a,b){ return a+b; },0);
+
+  if(!grand){ el.innerHTML=html+'<div class="empty"><div class="empty-icon">📦</div><div class="empty-title">No inventory</div><div class="empty-sub">No units from '+shipCity+'</div></div>'; return; }
+
+  html+='<div class="card" style="margin-top:10px;">';
+  html+='<div class="card-hd"><div class="card-title">'+shipCity+' Inventory</div><div style="font-size:14px;font-weight:800;color:var(--blue);">'+grand+' units</div></div>';
+  MODELS.forEach(function(m){
+    var mTotal=0; COLORS.forEach(function(c){ mTotal+=totals[m.id+'_'+c.toLowerCase()]; });
+    if(!mTotal)return;
+    html+='<div style="padding:8px 16px 2px;"><div style="font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;">'+m.name+'</div></div>';
+    COLORS.forEach(function(c){
+      var k=m.id+'_'+c.toLowerCase(); if(!totals[k])return;
+      html+='<div class="row"><div class="row-l"><span class="cdot cdot-'+c.toLowerCase()+'"></span><span style="font-size:13px;margin-left:8px;">'+c+'</span></div><div style="font-size:15px;font-weight:700;color:var(--text);">'+totals[k]+'</div></div>';
+    });
+  });
+  html+='</div>';
+
+  // Date filter + reports
+  var sdv=G('ship-df'); var sdvVal=sdv?sdv.value:'';
+  html+='<div class="card"><div class="card-hd"><div class="card-title">Filter by Date</div></div><div style="padding:10px 14px;"><div class="f"><input type="date" id="ship-df" value="'+sdvVal+'" onchange="renderShip()"></div></div></div>';
+  var fd=sdvVal, fsubs=fd?cs.filter(function(s){ return s.date===fd; }):cs;
+  html+='<div class="card"><div class="card-hd"><div class="card-title">Contributing Reports</div><span class="badge b-blue">'+fsubs.length+'</span></div>';
+  html+=fsubs.length?fsubs.map(function(s){
+    return'<div class="row"><div class="row-l"><div class="row-ic">👤</div><div><div class="row-title">'+esc(s.buyer)+'</div><div class="row-desc">'+esc(s.store)+' · '+s.date+'</div></div></div><div class="row-r"><div class="row-val">'+effT(s)+'</div><span class="badge '+bdgCls(s.status)+'">'+s.status+'</span></div></div>';
+  }).join(''):'<div class="empty"><div class="empty-sub">No reports for selected date</div></div>';
+  html+='</div>';
+
+  html+='<div class="card"><div class="card-hd"><div class="card-title">Shipping Details</div></div><div class="fs" style="gap:10px;">';
+  html+='<div class="f-row"><div class="f"><label>Ship Date</label><input type="date" id="s-date" value="'+td()+'"></div><div class="f"><label>Type</label><select id="s-type"><option>Full</option><option>Partial</option></select></div></div>';
+  html+='<div class="f-row"><div class="f"><label>Boxes</label><input type="number" id="s-boxes" placeholder="e.g. 3" min="1"></div><div class="f"><label>FedEx Tracking</label><input type="text" id="s-tracking" placeholder="1234 5678 9012"></div></div>';
+  html+='<div class="f"><label>Shipper Name</label><input type="text" id="s-shipper" placeholder="Name"></div>';
+  html+='<button class="btn btn-primary btn-full" onclick="toast(shipCity+\' shipment logged ✓\',\'ok\')">✓ Mark as Shipped</button>';
+  html+='</div></div><div style="height:8px;"></div>';
+  el.innerHTML=html;
+}
+
+/* ══════════════════════════════════════════════════
+   ANALYTICS
+══════════════════════════════════════════════════ */
+function renderAnalytics(){
+  var el=G('analytics-body');
+  if(!me||me.role!=='admin'){ el.innerHTML=mkWall(); return; }
+  var all=oVals(subs);
+  if(!all.length){ el.innerHTML='<div class="empty" style="margin-top:40px;"><div class="empty-icon">📊</div><div class="empty-title">No data yet</div><div class="empty-sub">Analytics will appear once reports are submitted</div></div>'; return; }
+
+  var html='';
+
+  // Model totals
+  var modelTotals={};
+  MODELS.forEach(function(m){ modelTotals[m.id]=0; });
+  all.forEach(function(s){ MODELS.forEach(function(m){ COLORS.forEach(function(c){ modelTotals[m.id]+=eQK(s,m.id+'_'+c.toLowerCase()); }); }); });
+  var maxM=Math.max.apply(null,Object.values(modelTotals).concat([1]));
+  html+='<div class="card" style="margin-top:10px;"><div class="card-hd"><div class="card-title">By Model</div><span class="badge b-blue">'+all.reduce(function(a,s){ return a+effT(s); },0)+' total</span></div><div class="card-body">';
+  html+='<div class="a-bar-wrap">';
+  MODELS.forEach(function(m){ var n=modelTotals[m.id]; html+='<div class="a-bar-row"><div class="a-bar-label">'+m.short+'</div><div class="a-bar-track"><div class="a-bar-fill" style="width:'+Math.round(n/maxM*100)+'%;"></div></div><div class="a-bar-val">'+n+'</div></div>'; });
+  html+='</div></div></div>';
+
+  // Color totals
+  var colorTotals={Silver:0,Blue:0,Orange:0};
+  all.forEach(function(s){ MODELS.forEach(function(m){ COLORS.forEach(function(c){ colorTotals[c]+=eQK(s,m.id+'_'+c.toLowerCase()); }); }); });
+  var maxC=Math.max.apply(null,Object.values(colorTotals).concat([1]));
+  html+='<div class="analytics-grid">';
+  html+='<div class="a-card"><div class="a-label">By Color</div><div class="a-bar-wrap">';
+  COLORS.forEach(function(c){ var n=colorTotals[c]; html+='<div class="a-bar-row"><div class="a-bar-label">'+c+'</div><div class="a-bar-track"><div class="a-bar-fill" style="width:'+Math.round(n/maxC*100)+'%;background:'+(c==='Silver'?'#94A3B8':c==='Blue'?'#3B82F6':'#F97316')+'"></div></div><div class="a-bar-val">'+n+'</div></div>'; });
+  html+='</div></div>';
+
+  // City totals
+  var cityTotals={Dallas:0,Houston:0,Austin:0,'San Antonio':0};
+  all.forEach(function(s){ if(cityTotals[s.city]!==undefined) cityTotals[s.city]+=effT(s); });
+  var maxCi=Math.max.apply(null,Object.values(cityTotals).concat([1]));
+  html+='<div class="a-card"><div class="a-label">By City</div><div class="a-bar-wrap">';
+  Object.keys(cityTotals).forEach(function(c){ var n=cityTotals[c]; html+='<div class="a-bar-row"><div class="a-bar-label">'+c.split(' ')[0]+'</div><div class="a-bar-track"><div class="a-bar-fill" style="width:'+Math.round(n/maxCi*100)+'%;background:var(--green);"></div></div><div class="a-bar-val">'+n+'</div></div>'; });
+  html+='</div></div>';
+  html+='</div>';
+
+  // Storage breakdown (256/512/1TB)
+  var storageTotals={'256GB':0,'512GB':0,'1TB':0};
+  all.forEach(function(s){
+    COLORS.forEach(function(c){
+      storageTotals['256GB']+=eQK(s,'pm256_'+c.toLowerCase())+eQK(s,'p256_'+c.toLowerCase());
+      storageTotals['512GB']+=eQK(s,'pm512_'+c.toLowerCase());
+      storageTotals['1TB']  +=eQK(s,'pm1tb_'+c.toLowerCase());
+    });
+  });
+  var maxSt=Math.max.apply(null,Object.values(storageTotals).concat([1]));
+  html+='<div class="card"><div class="card-hd"><div class="card-title">By Storage</div></div><div class="card-body"><div class="a-bar-wrap">';
+  Object.keys(storageTotals).forEach(function(k){ var n=storageTotals[k]; html+='<div class="a-bar-row"><div class="a-bar-label">'+k+'</div><div class="a-bar-track"><div class="a-bar-fill" style="width:'+Math.round(n/maxSt*100)+'%;background:var(--purple);"></div></div><div class="a-bar-val">'+n+'</div></div>'; });
+  html+='</div></div></div>';
+
+  // Store leaderboard
+  var storeTotals={};
+  all.forEach(function(s){ storeTotals[s.store]=(storeTotals[s.store]||0)+effT(s); });
+  var sortedStores=Object.keys(storeTotals).sort(function(a,b){ return storeTotals[b]-storeTotals[a]; }).slice(0,8);
+  var maxST=storeTotals[sortedStores[0]]||1;
+  html+='<div class="card"><div class="card-hd"><div class="card-title">Top Stores</div></div><div class="card-body"><div class="a-bar-wrap">';
+  sortedStores.forEach(function(s){ var n=storeTotals[s]; html+='<div class="a-bar-row"><div class="a-bar-label" style="width:72px;">'+s.replace(' R','#R').split('#')[0]+'</div><div class="a-bar-track"><div class="a-bar-fill" style="width:'+Math.round(n/maxST*100)+'%;background:var(--amber);"></div></div><div class="a-bar-val">'+n+'</div></div>'; });
+  html+='</div></div></div>';
+
+  // Buyer leaderboard
+  var buyerTotals={};
+  all.forEach(function(s){ buyerTotals[s.buyer]=(buyerTotals[s.buyer]||0)+effT(s); });
+  var sortedBuyers=Object.keys(buyerTotals).sort(function(a,b){ return buyerTotals[b]-buyerTotals[a]; });
+  html+='<div class="card"><div class="card-hd"><div class="card-title">Buyer Performance</div></div>';
+  sortedBuyers.slice(0,8).forEach(function(b,i){
+    var n=buyerTotals[b];
+    html+='<div class="row"><div class="row-l"><div style="width:22px;height:22px;border-radius:50%;background:'+(i===0?'var(--amber)':i===1?'var(--text3)':'var(--border)')+';color:'+(i<2?'#fff':'var(--text3)')+';font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+(i+1)+'</div><div style="margin-left:8px;"><div class="row-title">'+esc(b)+'</div></div></div><div class="row-r"><div class="row-val">'+n+'</div><div class="row-desc">units</div></div></div>';
+  });
+  html+='</div>';
+
+  // Status summary
+  var statusC={pending:0,verified:0,mismatch:0};
+  all.forEach(function(s){ statusC[s.status]=(statusC[s.status]||0)+1; });
+  html+='<div class="analytics-grid" style="margin-bottom:0;">';
+  [['pending','⏳','b-amber'],['verified','✅','b-green'],['mismatch','⚠️','b-red']].forEach(function(x){
+    html+='<div class="a-card" style="grid-column:'+(x[0]==='mismatch'?'1/-1':'auto')+';"><div class="a-label">'+x[0]+'</div><div style="font-size:24px;font-weight:800;color:var(--text);margin:4px 0;">'+( statusC[x[0]]||0)+'</div><span class="badge '+x[2]+'">reports</span></div>';
+  });
+  html+='</div><div style="height:8px;"></div>';
+
+  el.innerHTML=html;
+}
+
+/* ══════════════════════════════════════════════════
+   USERS (admin)
+══════════════════════════════════════════════════ */
+function renderUsers(){
+  var el=G('users-body');
+  if(!me||me.role!=='admin'){ el.innerHTML=mkWall(); return; }
+  var all=Object.values(users);
+  var pending=all.filter(function(u){ return u.status==='pending'; });
+  var active=all.filter(function(u){ return u.status==='active'; });
+  var suspended=all.filter(function(u){ return u.status==='suspended'; });
+
+  var html='<div style="padding:10px 16px 0;display:flex;justify-content:flex-end;"><button class="btn btn-primary btn-sm" onclick="OM(\'m-create-user\')">+ Create Account</button></div>';
+
+  if(pending.length){
+    html+='<div class="section-label">⏳ Pending Approval ('+pending.length+')</div>';
+    html+=pending.map(function(u){ return mkUserCard(u); }).join('');
+  }
+  if(active.length){
+    html+='<div class="section-label">✅ Active ('+active.length+')</div>';
+    html+=active.filter(function(u){ return u.uid!==me.uid; }).map(function(u){ return mkUserCard(u); }).join('');
+  }
+  if(suspended.length){
+    html+='<div class="section-label">🚫 Suspended ('+suspended.length+')</div>';
+    html+=suspended.map(function(u){ return mkUserCard(u); }).join('');
+  }
+  if(!all.length) html+='<div class="empty"><div class="empty-icon">👥</div><div class="empty-title">No users yet</div><div class="empty-sub">Create accounts or wait for registration requests</div></div>';
+  html+='<div style="height:8px;"></div>';
+  el.innerHTML=html;
+}
+
+function mkUserCard(u){
+  var st=u.status||'pending';
+  var cls=st==='active'?'b-green':st==='pending'?'b-amber':'b-red';
+  var html='<div class="user-card"><div class="user-card-top">';
+  html+='<div class="user-av">'+(u.name||'?')[0].toUpperCase()+'</div>';
+  html+='<div class="user-info"><div class="user-name">'+esc(u.name)+'</div><div class="user-id">@'+esc(u.uid)+' · '+(u.role||'buyer')+' · '+(u.city||'All cities')+'</div></div>';
+  html+='<span class="badge '+cls+'">'+st+'</span></div>';
+  html+='<div class="user-actions">';
+  if(st==='pending') html+='<button class="btn btn-success btn-sm" onclick="setUserStatus(\''+u.uid+'\',\'active\')">✓ Approve</button>';
+  if(st==='pending') html+='<button class="btn btn-danger btn-sm" onclick="setUserStatus(\''+u.uid+'\',\'suspended\')">✕ Reject</button>';
+  if(st==='active') html+='<button class="btn btn-warn btn-sm" onclick="setUserStatus(\''+u.uid+'\',\'suspended\')">Suspend</button>';
+  if(st==='suspended') html+='<button class="btn btn-success btn-sm" onclick="setUserStatus(\''+u.uid+'\',\'active\')">Reactivate</button>';
+  if(st==='active'&&u.role!=='admin') html+='<button class="btn btn-secondary btn-sm" onclick="promoteUser(\''+u.uid+'\')">Make Admin</button>';
+  html+='</div></div>';
+  return html;
+}
+
+function setUserStatus(uid,status){
+  if(!db)return;
+  db.ref('users/'+uid+'/status').set(status).then(function(){ toast('User '+status,'ok'); });
+}
+function promoteUser(uid){
+  if(!db)return;
+  db.ref('users/'+uid+'/role').set('admin').then(function(){ toast('User promoted to admin','ok'); });
+}
+
+function doCreateUser(){
+  var name=V('cu-name'), uid=V('cu-uid').toLowerCase(), pw=V('cu-pw'), role=V('cu-role'), city=V('cu-city');
+  if(!name||!uid||!pw){ G('cu-err').textContent='Name, User ID and Password required'; return; }
+  if(!/^[a-z0-9.]+$/.test(uid)){ G('cu-err').textContent='User ID: letters, numbers and dots only'; return; }
+  if(pw.length<6){ G('cu-err').textContent='Password must be at least 6 characters'; return; }
+  db.ref('users/'+uid).once('value').then(function(snap){
+    if(snap.exists()){ G('cu-err').textContent='User ID already exists'; return Promise.reject('dup'); }
+    return db.ref('users/'+uid).set({name:name,uid:uid,pwHash:hashPw(pw),role:role,city:city,status:'active',createdAt:new Date().toISOString(),createdBy:me.uid});
+  }).then(function(){
+    CM('m-create-user');
+    G('cu-name').value=''; G('cu-uid').value=''; G('cu-pw').value=''; G('cu-err').textContent='';
+    toast('Account created for '+name,'ok');
+  }).catch(function(e){ if(e!=='dup') G('cu-err').textContent='Error: '+e.message; });
+}
+
+/* ══════════════════════════════════════════════════
+   USER MENU
+══════════════════════════════════════════════════ */
+function openUserMenu(){
+  if(!me)return;
+  S('m-menu-title',me.name);
+  var html='<div style="background:var(--surface2);border-radius:var(--r-sm);padding:12px;margin-bottom:16px;font-size:13px;">';
+  html+='<div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--text3);">User ID</span><span style="font-weight:600;">@'+esc(me.uid)+'</span></div>';
+  html+='<div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--text3);">Role</span><span class="badge '+(me.role==='admin'?'b-amber':'b-blue')+'">'+me.role+'</span></div>';
+  html+='<div style="display:flex;justify-content:space-between;"><span style="color:var(--text3);">Status</span><span class="badge b-green">'+me.status+'</span></div>';
+  html+='</div>';
+  html+='<div style="display:flex;flex-direction:column;gap:8px;">';
+  if(me.role==='admin') html+='<button class="btn btn-warn btn-full" onclick="CM(\'m-user-menu\');OM(\'m-chpin\');">🔐 Change Admin PIN</button>';
+  html+='<button class="btn btn-ghost btn-full" onclick="CM(\'m-user-menu\');doLogout()">🚪 Sign Out</button>';
+  html+='</div>';
+  G('m-menu-body').innerHTML=html;
+  OM('m-user-menu');
+}
+function handleNotif(){ if(me&&me.role==='admin') nav('users'); }
+
+/* ══════════════════════════════════════════════════
+   EXPORT
+══════════════════════════════════════════════════ */
+function renderExport(){
+  var el=G('export-body');
+  if(!me||me.role!=='admin'){ el.innerHTML=mkWall(); return; }
+  el.innerHTML='<div class="card" style="margin-top:10px;"><div class="card-hd"><div class="card-title">Export Options</div></div><div class="fs"><div class="info-box">Downloads a real .xlsx file matching the Daily Purchase Report format — 3 sheets: Purchase Reports, City Summary, Buyer Summary.</div><div class="f"><label>Filter by City</label><select id="ex-city"><option value="">All Cities</option><option>Dallas</option><option>Houston</option><option>Austin</option><option>San Antonio</option></select></div><div class="f"><label>Filter by Date</label><input type="date" id="ex-date"></div><div class="f"><label>Filter by Buyer</label><input type="text" id="ex-buyer" placeholder="Leave blank for all buyers"></div><button class="btn btn-primary btn-full" style="margin-top:4px;" onclick="doExport()">⬇ Download Excel (.xlsx)</button><div id="ex-status" style="text-align:center;font-size:12px;color:var(--text3);min-height:16px;"></div></div></div><div style="height:8px;"></div>';
+}
+
+function doExport(){
+  var cf=V('ex-city'), df=V('ex-date'), bf=(V('ex-buyer')||'').toLowerCase();
+  var list=oVals(subs);
+  if(cf)list=list.filter(function(s){ return s.city===cf; });
+  if(df)list=list.filter(function(s){ return s.date===df; });
+  if(bf)list=list.filter(function(s){ return s.buyer.toLowerCase()===bf; });
+  if(!list.length){ toast('No reports match filters','err'); return; }
+  var cols=['Date','Buyer Name','Name on Card','Company','City','Store','17 Pro Max 256GB - Silver','17 Pro Max 256GB - Blue','17 Pro Max 256GB - Orange','17 Pro Max 512GB - Silver','17 Pro Max 512GB - Blue','17 Pro Max 512GB - Orange','17 Pro Max 1TB - Silver','17 Pro Max 1TB - Blue','17 Pro Max 1TB - Orange','17 Pro 256GB - Silver','17 Pro 256GB - Blue','17 Pro 256GB - Orange','Total','Status'];
+  var rows=list.map(function(s){ return[s.date,s.buyer,s.card,s.company,s.city,s.store,eQK(s,'pm256_silver'),eQK(s,'pm256_blue'),eQK(s,'pm256_orange'),eQK(s,'pm512_silver'),eQK(s,'pm512_blue'),eQK(s,'pm512_orange'),eQK(s,'pm1tb_silver'),eQK(s,'pm1tb_blue'),eQK(s,'pm1tb_orange'),eQK(s,'p256_silver'),eQK(s,'p256_blue'),eQK(s,'p256_orange'),effT(s),s.status]; });
+  var cities=['Dallas','Houston','Austin','San Antonio'];
+  var sR=cities.map(function(c){ var cs=list.filter(function(s){ return s.city===c; }); if(!cs.length)return null; var t=function(k){ return cs.reduce(function(a,s){ return a+eQK(s,k); },0); }; return[c,t('pm256_silver'),t('pm256_blue'),t('pm256_orange'),t('pm512_silver'),t('pm512_blue'),t('pm512_orange'),t('pm1tb_silver'),t('pm1tb_blue'),t('pm1tb_orange'),t('p256_silver'),t('p256_blue'),t('p256_orange'),cs.reduce(function(a,s){ return a+effT(s); },0)]; }).filter(Boolean);
+  var bnames=[...new Set(list.map(function(s){ return s.buyer; }))];
+  var bR=bnames.map(function(b){ var bs=list.filter(function(s){ return s.buyer===b; }); return[b,bs.length,bs.reduce(function(a,s){ return a+effT(s); },0),bs.every(function(s){ return s.status==='verified'; })?'All Verified':bs.some(function(s){ return s.status==='mismatch'; })?'Has Mismatches':'Pending']; });
+  var wb=mkXlsx([{name:'Purchase Reports',header:cols,rows:rows},{name:'City Summary',header:['City','PM256S','PM256B','PM256O','PM512S','PM512B','PM512O','PM1TBS','PM1TBB','PM1TBO','P256S','P256B','P256O','Total'],rows:sR},{name:'Buyer Summary',header:['Buyer','Reports','Total Units','Status'],rows:bR}]);
+  dlBlob(wb,'CTI_Reports'+(cf?'_'+cf:'')+(df?'_'+df:'')+'_'+td()+'.xlsx');
+  var st=G('ex-status'); if(st){ st.textContent='✓ '+list.length+' reports exported'; st.style.color='var(--green)'; }
+  toast(list.length+' reports exported ✓','ok');
+}
+
+/* ══════════════════════════════════════════════════
+   PIN PAD
+══════════════════════════════════════════════════ */
+function buildPin(gridId,fn){
+  var keys=['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  G(gridId).innerHTML=keys.map(function(k){
+    if(!k)return'<div class="pkey empty"></div>';
+    if(k==='⌫')return'<button class="pkey" onclick="'+fn+'(\'del\')">⌫</button>';
+    return'<button class="pkey" onclick="'+fn+'(\''+k+'\')">'+k+'</button>';
+  }).join('');
+}
+function rDots(){ if(!G('pin-dots'))return; G('pin-dots').innerHTML=[0,1,2,3].map(function(i){ return'<div class="pdot'+(i<pinBuf.length?' on':'')+'"></div>'; }).join(''); }
+function rCDots(){ if(!G('chpin-dots'))return; G('chpin-dots').innerHTML=[0,1,2,3].map(function(i){ return'<div class="pdot'+(i<chBuf.length?' on':'')+'"></div>'; }).join(''); }
+function pp(k){ if(k==='del')pinBuf.pop(); else if(pinBuf.length<4)pinBuf.push(k); rDots(); if(pinBuf.length===4)setTimeout(chkPin,120); }
+function chkPin(){
+  if(pinBuf.join('')===adminPin){ toast('Admin PIN verified','ok'); pinBuf=[]; rDots(); CM('m-pin'); }
+  else{ G('pin-err').textContent='Incorrect PIN'; pinBuf=[]; rDots(); setTimeout(function(){ G('pin-err').textContent=''; },2000); }
+}
+function cp(k){ if(k==='del')chBuf.pop(); else if(chBuf.length<4)chBuf.push(k); rCDots(); if(chBuf.length===4)setTimeout(hCP,120); }
+function hCP(){
+  if(chStage==='new'){ chFirst=chBuf.join(''); chBuf=[]; chStage='confirm'; G('chpin-sub').textContent='Confirm new PIN'; rCDots(); }
+  else{
+    if(chBuf.join('')===chFirst){ adminPin=chFirst; localStorage.setItem('cti_pin',adminPin); CM('m-chpin'); chBuf=[]; chStage='new'; toast('PIN changed ✓','ok'); }
+    else{ G('chpin-err').textContent="PINs don't match"; chBuf=[]; chStage='new'; rCDots(); setTimeout(function(){ G('chpin-sub').textContent='Enter new 4-digit PIN'; G('chpin-err').textContent=''; },2000); }
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   BADGE UPDATES
+══════════════════════════════════════════════════ */
+function updateBadges(){
+  if(!me)return;
+  var all=oVals(subs);
+  var mine=me.role==='admin'?all:all.filter(function(s){ return lc(s.buyer)===lc(me.name)||s.submittedBy===me.uid; });
+  var tb=G('tb-reports'); if(tb){ tb.textContent=mine.length; tb.className='tab-badge'+(mine.length?' show':''); }
+  if(me.role==='admin'){
+    var units=all.reduce(function(a,s){ return a+effT(s); },0);
+    var ts=G('tb-ship'); if(ts){ ts.textContent=units; ts.className='tab-badge'+(units?' show':''); }
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════ */
+function eQ(sub,myO,key){ return (myO&&myO[key]!==undefined)?myO[key]:(sub.quantities[key]||0); }
+function eQK(sub,key){ var o=(sub._id&&ovs[sub._id])||{}; return eQ(sub,o,key); }
+function effT(sub){ var t=0; MODELS.forEach(function(m){ COLORS.forEach(function(c){ t+=eQK(sub,m.id+'_'+c.toLowerCase()); }); }); return t; }
+function oVals(o){ return Object.keys(o||{}).map(function(k){ return o[k]; }).filter(Boolean); }
+function lc(s){ return (s||'').toLowerCase(); }
+function esc(s){ return String(s||'').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function bdgCls(st){ return st==='verified'?'b-green':st==='mismatch'?'b-red':'b-amber'; }
+function hashPw(pw){ var h=0; for(var i=0;i<pw.length;i++){h=((h<<5)-h)+pw.charCodeAt(i);h|=0;} return'h_'+Math.abs(h).toString(36)+'_'+pw.length; }
+function mkWall(){ return'<div class="access-wall"><div class="access-icon">🔒</div><div class="access-title">Admin Only</div><div class="access-sub">This section is restricted to admins.</div></div>'; }
+function OM(id){ G(id).classList.add('open'); }
+function CM(id){ G(id).classList.remove('open'); }
+function toast(msg,type){ var t=G('toast'); t.textContent=msg; t.className='toast show '+(type||'ok'); setTimeout(function(){ t.classList.remove('show'); },2800); }
+
+/* ══════════════════════════════════════════════════
+   XLSX BUILDER
+══════════════════════════════════════════════════ */
+function mkXlsx(sheets){
+  var files={}, ss=[], ssm={};
+  function gs(v){ var s=String(v==null?'':v); if(ssm[s]===undefined){ssm[s]=ss.length;ss.push(s);}return ssm[s]; }
+  function c26(n){ var s='';n++;while(n>0){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26);}return s; }
+  function xe(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  var shR=[], shN=[];
+  sheets.forEach(function(sh,si){
+    var allR=[sh.header].concat(sh.rows);
+    var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+    allR.forEach(function(row,ri){ x+='<row r="'+(ri+1)+'">';row.forEach(function(val,ci){ var ref=c26(ci)+(ri+1); if(typeof val==='number')x+='<c r="'+ref+'" t="n"><v>'+val+'</v></c>'; else x+='<c r="'+ref+'" t="s"><v>'+gs(val)+'</v></c>'; });x+='</row>'; });
+    x+='</sheetData></worksheet>';
+    files['xl/worksheets/sheet'+(si+1)+'.xml']=enc(x);
+    shR.push('<Override PartName="/xl/worksheets/sheet'+(si+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+    shN.push(sh.name);
+  });
+  files['xl/sharedStrings.xml']=enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="'+ss.length+'" uniqueCount="'+ss.length+'">'+ss.map(function(s){ return'<si><t>'+xe(s)+'</t></si>'; }).join('')+'</sst>');
+  files['xl/workbook.xml']=enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+shN.map(function(n,i){ return'<sheet name="'+xe(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'; }).join('')+'</sheets></workbook>');
+  files['xl/_rels/workbook.xml.rels']=enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+shN.map(function(_,i){ return'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'; }).join('')+'<Relationship Id="rId'+(shN.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>');
+  files['[Content_Types].xml']=enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+shR.join('')+'<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>');
+  files['_rels/.rels']=enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  return zipIt(files);
+}
+function enc(s){ return new TextEncoder().encode(s); }
+function zipIt(files){
+  var entries=[],offset=0,e=new TextEncoder();
+  Object.keys(files).forEach(function(name){ var data=files[name],nb=e.encode(name),crc=crc32(data); entries.push({name:nb,data:data,crc:crc,offset:offset}); offset+=30+nb.length+data.length; });
+  var cdP=[],cdS=0;
+  entries.forEach(function(en){ var cd=new Uint8Array(46+en.name.length),dv=new DataView(cd.buffer); dv.setUint32(0,0x02014b50,true);dv.setUint16(4,20,true);dv.setUint16(6,20,true);dv.setUint16(8,0,true);dv.setUint16(10,0,true);dv.setUint16(12,0,true);dv.setUint16(14,0,true);dv.setUint32(16,en.crc,true);dv.setUint32(20,en.data.length,true);dv.setUint32(24,en.data.length,true);dv.setUint16(28,en.name.length,true);dv.setUint16(30,0,true);dv.setUint16(32,0,true);dv.setUint16(34,0,true);dv.setUint16(36,0,true);dv.setUint32(38,0,true);dv.setUint32(42,en.offset,true);cd.set(en.name,46);cdP.push(cd);cdS+=cd.length; });
+  var eocd=new Uint8Array(22),edv=new DataView(eocd.buffer); edv.setUint32(0,0x06054b50,true);edv.setUint16(4,0,true);edv.setUint16(6,0,true);edv.setUint16(8,entries.length,true);edv.setUint16(10,entries.length,true);edv.setUint32(12,cdS,true);edv.setUint32(16,offset,true);edv.setUint16(20,0,true);
+  var parts=[];
+  entries.forEach(function(en){ var lh=new Uint8Array(30+en.name.length),dv=new DataView(lh.buffer); dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0,true);dv.setUint16(8,0,true);dv.setUint16(10,0,true);dv.setUint16(12,0,true);dv.setUint32(14,en.crc,true);dv.setUint32(18,en.data.length,true);dv.setUint32(22,en.data.length,true);dv.setUint16(26,en.name.length,true);dv.setUint16(28,0,true);lh.set(en.name,30);parts.push(lh);parts.push(en.data); });
+  cdP.forEach(function(p){ parts.push(p); });parts.push(eocd);
+  var total=parts.reduce(function(a,p){ return a+p.length; },0),out=new Uint8Array(total),pos=0;
+  parts.forEach(function(p){ out.set(p,pos);pos+=p.length; }); return out;
+}
+function crc32(data){ var crc=0xFFFFFFFF; if(!crc32.t){var T=new Uint32Array(256);for(var i=0;i<256;i++){var c=i;for(var j=0;j<8;j++)c=c&1?(0xEDB88320^(c>>>1)):(c>>>1);T[i]=c;}crc32.t=T;} for(var i=0;i<data.length;i++)crc=crc32.t[(crc^data[i])&0xFF]^(crc>>>8); return(crc^0xFFFFFFFF)>>>0; }
+function dlBlob(u8,name){ var blob=new Blob([u8],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click(); }
+
+/* Close modals on overlay tap */
+document.querySelectorAll('.overlay').forEach(function(el){ el.addEventListener('click',function(e){ if(e.target===this)this.classList.remove('open'); }); });
+</script>
+
+</body>
+</html>
